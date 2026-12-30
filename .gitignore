@@ -1,0 +1,33 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Generated outputs & temporary videos
+output/screenshots/*
+!output/screenshots/.gitkeep
+output/processed_videos/*
+!output/processed_videos/.gitkeep
+videos/*
+!videos/.gitkeep
+
+# Local SQLite processing history database
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Optional downloaded larger model weights
+models/*.pt
+!models/.gitkeep
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

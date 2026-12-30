@@ -1,0 +1,802 @@
+/* ============================================================================
+   VISIONTRACK AI — Minimal Light Theme (Warm Ivory, Soft Sage & Forest Green)
+   ============================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+    --vt-bg: #F4F6F0;
+    --vt-bg-secondary: #DDE8D9;
+    --vt-sage: #A8BEA3;
+    --vt-muted-green: #648568;
+    --vt-forest: #365B43;
+    --vt-forest-hover: #2C4B37;
+    --vt-heading: #28372E;
+    --vt-card: #FFFFFF;
+    --vt-border: #DCE4D9;
+    --vt-border-strong: #A8BEA3;
+    --vt-text-secondary: #748174;
+    --vt-radius: 8px;
+    --vt-radius-sm: 6px;
+    --vt-shadow: 0 1px 2px rgba(40, 55, 46, 0.04);
+}
+
+/* --------------------------------------------------------------------------
+   Global Typography & Canvas
+   -------------------------------------------------------------------------- */
+html, body, [class*="css"] {
+    font-family: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--vt-heading);
+}
+
+.stApp {
+    background-color: var(--vt-bg);
+    color: var(--vt-heading);
+}
+
+/* Keep layout balanced across 1920x1080, 1366x768, and smaller laptops.
+   Top padding clears Streamlit's fixed 60px stHeader on every page. */
+.block-container,
+[data-testid="stMainBlockContainer"] {
+    padding-top: 4.5rem;
+    padding-bottom: 2.5rem;
+    padding-left: 2.25rem;
+    padding-right: 2.25rem;
+    max-width: 1400px;
+}
+
+/* Seamless top header matching the warm ivory canvas (no dark/grey strip) */
+header[data-testid="stHeader"] {
+    background-color: var(--vt-bg);
+    border-bottom: none;
+    box-shadow: none;
+}
+
+footer {
+    visibility: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    color: var(--vt-heading);
+    letter-spacing: -0.015em;
+}
+
+/* Prevent accidental horizontal overflow */
+.main, .stAppViewContainer {
+    overflow-x: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar — Pale Sage Navigation Rail
+   -------------------------------------------------------------------------- */
+section[data-testid="stSidebar"] {
+    background-color: var(--vt-bg-secondary);
+    border-right: 1px solid var(--vt-border);
+}
+
+section[data-testid="stSidebar"] > div:first-child {
+    padding-top: 0.75rem;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+    height: auto;
+    min-height: 2.25rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.25rem;
+    margin-bottom: 0;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+    padding-top: 0.25rem;
+    padding-bottom: 1rem;
+}
+
+.vt-brand {
+    padding: 0.15rem 0.25rem 0.85rem 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(40, 55, 46, 0.12);
+}
+
+.vt-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.vt-brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--vt-radius-sm);
+    background-color: var(--vt-forest);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.vt-brand-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--vt-heading);
+    line-height: 1.15;
+    margin: 0;
+}
+
+.vt-brand-sub {
+    font-size: 0.72rem;
+    color: var(--vt-text-secondary);
+    margin-top: 0.35rem;
+    line-height: 1.35;
+}
+
+.vt-nav-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--vt-text-secondary);
+    padding: 0 0.35rem;
+    margin: 0.1rem 0 0.45rem 0;
+}
+
+/* Sidebar Navigation Buttons */
+section[data-testid="stSidebar"] .stButton > button {
+    justify-content: flex-start;
+    text-align: left;
+    background-color: transparent;
+    color: var(--vt-heading);
+    border: 1px solid transparent;
+    border-radius: var(--vt-radius-sm);
+    padding: 0.52rem 0.75rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    box-shadow: none;
+    min-height: 2.35rem;
+}
+
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background-color: rgba(255, 255, 255, 0.55);
+    color: var(--vt-forest);
+    border-color: rgba(100, 133, 104, 0.25);
+}
+
+/* Active navigation item uses primary button kind inside sidebar */
+section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+    background-color: var(--vt-forest);
+    color: #FFFFFF;
+    border: 1px solid var(--vt-forest);
+    font-weight: 600;
+}
+
+section[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {
+    background-color: var(--vt-forest-hover);
+    border-color: var(--vt-forest-hover);
+    color: #FFFFFF;
+}
+
+/* Compact Sidebar System Summary */
+.vt-sys-panel {
+    background-color: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(100, 133, 104, 0.2);
+    border-radius: var(--vt-radius);
+    padding: 0.8rem 0.9rem;
+    margin-top: 0.6rem;
+}
+
+.vt-sys-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--vt-text-secondary);
+    margin-bottom: 0.55rem;
+}
+
+.vt-sys-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.79rem;
+    padding: 0.22rem 0;
+    border-bottom: 1px solid rgba(100, 133, 104, 0.12);
+    color: var(--vt-heading);
+}
+
+.vt-sys-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.vt-sys-key {
+    color: var(--vt-text-secondary);
+}
+
+.vt-sys-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--vt-heading);
+}
+
+.vt-sys-ok {
+    color: var(--vt-forest);
+}
+
+.vt-sys-warn {
+    color: #8A5A2B;
+}
+
+.vt-sidebar-footer {
+    font-size: 0.72rem;
+    color: var(--vt-text-secondary);
+    margin-top: 1rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid rgba(40, 55, 46, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   Page Header
+   -------------------------------------------------------------------------- */
+.vt-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.95rem;
+    margin-bottom: 1.35rem;
+    border-bottom: 1px solid var(--vt-border);
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.vt-page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--vt-heading);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.vt-page-desc {
+    font-size: 0.9rem;
+    color: var(--vt-text-secondary);
+    margin: 0.28rem 0 0 0;
+    line-height: 1.45;
+}
+
+.vt-section-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--vt-heading);
+    margin: 1.25rem 0 0.65rem 0;
+    letter-spacing: -0.005em;
+}
+
+/* --------------------------------------------------------------------------
+   Home Intro Header (Compact, Editorial)
+   -------------------------------------------------------------------------- */
+.vt-home-intro {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-left: 3px solid var(--vt-forest);
+    border-radius: var(--vt-radius);
+    padding: 1.35rem 1.6rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--vt-shadow);
+}
+
+.vt-home-kicker {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--vt-muted-green);
+    margin-bottom: 0.4rem;
+}
+
+.vt-home-title {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--vt-heading);
+    margin: 0 0 0.4rem 0;
+    line-height: 1.2;
+}
+
+.vt-home-copy {
+    font-size: 0.92rem;
+    color: var(--vt-text-secondary);
+    max-width: 780px;
+    line-height: 1.55;
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   KPI Cards
+   -------------------------------------------------------------------------- */
+.vt-kpi-card {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    padding: 0.95rem 1.1rem;
+    box-shadow: var(--vt-shadow);
+    height: 100%;
+}
+
+.vt-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--vt-text-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.vt-kpi-value {
+    font-size: 1.55rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--vt-heading);
+    line-height: 1.18;
+}
+
+.vt-kpi-sub {
+    font-size: 0.77rem;
+    color: var(--vt-text-secondary);
+    margin-top: 0.25rem;
+    line-height: 1.35;
+}
+
+.vt-text-forest { color: var(--vt-forest) !important; }
+.vt-text-muted-green { color: var(--vt-muted-green) !important; }
+.vt-text-warn { color: #8A5A2B !important; }
+
+/* --------------------------------------------------------------------------
+   Surface Cards & Telemetry Panels
+   -------------------------------------------------------------------------- */
+.vt-card {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    padding: 1.05rem 1.2rem;
+    margin-bottom: 0.85rem;
+    box-shadow: var(--vt-shadow);
+}
+
+.vt-card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--vt-text-secondary);
+    margin: 0 0 0.6rem 0;
+}
+
+.vt-card h3 {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--vt-heading);
+    margin: 0 0 0.35rem 0;
+}
+
+.vt-card p {
+    font-size: 0.86rem;
+    color: var(--vt-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Compact Key-Value Telemetry List */
+.vt-stat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.vt-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.42rem 0;
+    border-bottom: 1px solid #EEF2EC;
+    font-size: 0.84rem;
+}
+
+.vt-stat-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0.1rem;
+}
+
+.vt-stat-key {
+    color: var(--vt-text-secondary);
+}
+
+.vt-stat-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 0.83rem;
+    color: var(--vt-heading);
+}
+
+/* Category Counter Chips */
+.vt-counter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+}
+
+.vt-counter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background-color: var(--vt-bg);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius-sm);
+    padding: 0.28rem 0.6rem;
+    font-size: 0.8rem;
+    color: var(--vt-heading);
+}
+
+.vt-counter-chip strong {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--vt-forest);
+    font-weight: 600;
+}
+
+/* Control Strip Container */
+.vt-control-bar {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    padding: 0.8rem 1rem 0.45rem 1rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--vt-shadow);
+}
+
+/* --------------------------------------------------------------------------
+   Status Badges
+   -------------------------------------------------------------------------- */
+.vt-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.26rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vt-pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.vt-pill-live {
+    color: var(--vt-forest);
+    background-color: var(--vt-bg-secondary);
+    border: 1px solid var(--vt-sage);
+}
+.vt-pill-live .vt-pill-dot {
+    background-color: var(--vt-forest);
+}
+
+.vt-pill-idle {
+    color: var(--vt-text-secondary);
+    background-color: #FFFFFF;
+    border: 1px solid var(--vt-border);
+}
+.vt-pill-idle .vt-pill-dot {
+    background-color: var(--vt-sage);
+}
+
+.vt-pill-paused {
+    color: #6B5322;
+    background-color: #F6F0DF;
+    border: 1px solid #DECFA8;
+}
+.vt-pill-paused .vt-pill-dot {
+    background-color: #9A7732;
+}
+
+.vt-pill-alert {
+    color: #7D2E2E;
+    background-color: #F8ECEA;
+    border: 1px solid #DFB9B3;
+}
+.vt-pill-alert .vt-pill-dot {
+    background-color: #A03C3C;
+}
+
+/* Restricted Zone Alert Banner */
+.vt-alert-banner {
+    background-color: #F8ECEA;
+    border: 1px solid #DFB9B3;
+    border-left: 3px solid #A03C3C;
+    border-radius: var(--vt-radius-sm);
+    padding: 0.6rem 0.9rem;
+    margin-top: 0.6rem;
+    color: #7D2E2E;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Empty States (Video Stage & Analytics)
+   -------------------------------------------------------------------------- */
+.vt-empty-stage {
+    background-color: var(--vt-card);
+    border: 1px dashed var(--vt-border-strong);
+    border-radius: var(--vt-radius);
+    padding: 4.5rem 2rem;
+    text-align: center;
+    color: var(--vt-text-secondary);
+}
+
+.vt-empty-analytics {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    padding: 3.5rem 2rem;
+    text-align: center;
+    max-width: 680px;
+    margin: 1.5rem auto;
+    box-shadow: var(--vt-shadow);
+}
+
+.vt-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--vt-radius);
+    background-color: var(--vt-bg-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+}
+
+.vt-empty-stage h4,
+.vt-empty-analytics h4 {
+    color: var(--vt-heading);
+    font-size: 1.02rem;
+    font-weight: 600;
+    margin: 0 0 0.35rem 0;
+}
+
+.vt-empty-stage p,
+.vt-empty-analytics p {
+    font-size: 0.88rem;
+    color: var(--vt-text-secondary);
+    max-width: 460px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons & Interactive Controls
+   -------------------------------------------------------------------------- */
+.stButton > button,
+.stDownloadButton > button {
+    border-radius: var(--vt-radius-sm);
+    font-weight: 600;
+    font-size: 0.86rem;
+    border: 1px solid var(--vt-border-strong);
+    background-color: var(--vt-card);
+    color: var(--vt-heading);
+    padding: 0.45rem 0.9rem;
+    box-shadow: var(--vt-shadow);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background-color: var(--vt-bg-secondary);
+    border-color: var(--vt-muted-green);
+    color: var(--vt-forest);
+}
+
+.stButton > button[kind="primary"] {
+    background-color: var(--vt-forest);
+    border: 1px solid var(--vt-forest);
+    color: #FFFFFF;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background-color: var(--vt-forest-hover);
+    border-color: var(--vt-forest-hover);
+    color: #FFFFFF;
+}
+
+.stButton > button:disabled,
+.stDownloadButton > button:disabled {
+    background-color: #EDF1EB;
+    border-color: var(--vt-border);
+    color: #9AA59A;
+}
+
+/* File Uploader */
+div[data-testid="stFileUploader"] section {
+    background-color: var(--vt-card);
+    border: 1px dashed var(--vt-border-strong);
+    border-radius: var(--vt-radius);
+    padding: 1rem 1.2rem;
+}
+
+/* Tabs */
+div[data-testid="stTabs"] button[role="tab"] {
+    font-weight: 500;
+    font-size: 0.88rem;
+    color: var(--vt-text-secondary);
+    padding: 0.55rem 0.95rem;
+}
+
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+    color: var(--vt-forest);
+    font-weight: 600;
+}
+
+/* Expanders */
+div[data-testid="stExpander"] {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    box-shadow: var(--vt-shadow);
+}
+
+/* Dataframes & Charts Frame */
+div[data-testid="stPlotlyChart"] {
+    background-color: var(--vt-card);
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    padding: 0.35rem 0.5rem 0.1rem 0.5rem;
+    box-shadow: var(--vt-shadow);
+}
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid var(--vt-border);
+    border-radius: var(--vt-radius);
+    overflow: hidden;
+}
+
+/* Clean image borders on video frames */
+div[data-testid="stImage"] img {
+    border-radius: var(--vt-radius);
+    border: 1px solid var(--vt-border);
+}
+
+/* Progress Bar Track */
+div[data-testid="stProgress"] > div > div > div {
+    background-color: var(--vt-forest);
+}
+
+/* Horizontal Divider */
+hr {
+    border-color: var(--vt-border);
+    margin: 1rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints
+   -------------------------------------------------------------------------- */
+@media (max-width: 1400px) {
+    .block-container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    .vt-kpi-value {
+        font-size: 1.4rem;
+    }
+}
+
+@media (max-width: 1024px) {
+    .block-container {
+        padding-left: 1.1rem;
+        padding-right: 1.1rem;
+    }
+    .vt-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .vt-empty-stage {
+        padding: 3rem 1.25rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .vt-home-intro {
+        padding: 1.1rem 1.2rem;
+    }
+    .vt-home-title {
+        font-size: 1.38rem;
+    }
+    .vt-kpi-value {
+        font-size: 1.28rem;
+    }
+}
+
+
+/* --------------------------------------------------------------------------
+   Global layout corrections — Streamlit header and sidebar
+   These overrides intentionally preserve the existing theme and components.
+   -------------------------------------------------------------------------- */
+
+/* Keep Streamlit's header opaque and borderless so it blends seamlessly with
+   the warm ivory canvas while keeping toolbar/sidebar-expand controls usable. */
+header[data-testid="stHeader"] {
+    background: var(--vt-bg) !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+}
+
+/* Give sidebar content a predictable inner gutter with zero left/right clipping. */
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    box-sizing: border-box;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+/* Keep sidebar content within the available width. */
+section[data-testid="stSidebar"] [data-testid="stVerticalBlock"],
+section[data-testid="stSidebar"] .element-container {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Prevent custom branding from being clipped. */
+section[data-testid="stSidebar"] .vt-brand {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+}
+
+section[data-testid="stSidebar"] .vt-brand-row {
+    min-width: 0;
+    width: 100%;
+}
+
+section[data-testid="stSidebar"] .vt-brand-row > * {
+    min-width: 0;
+}
+
+section[data-testid="stSidebar"] .vt-brand-title,
+section[data-testid="stSidebar"] .vt-brand-sub {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.vt-page-header > div {
+    min-width: 0;
+}
+
+.vt-status-pill {
+    flex-shrink: 0;
+}
+
+section[data-testid="stSidebar"] *,
+header[data-testid="stHeader"] * {
+    box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 4.5rem;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+}
+
