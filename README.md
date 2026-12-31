@@ -4,6 +4,10 @@
 
 **VISIONTRACK AI** is a complete, modular, professionally styled computer vision web application built with **Python**, **YOLOv8n (Ultralytics)**, **OpenCV**, **SORT (Kalman Filter + Hungarian Algorithm)**, **Streamlit**, and **Plotly**.
 
+## 🚀 Live Demo
+
+**Try VISIONTRACK AI:** [Open Live Demo](https://visiontrack-ai-qkyj4z4a6aedwxp2voauab.streamlit.app/)
+
 It performs real-time multi-object detection and persistent tracking across **live webcam streams** and **uploaded video files (MP4, AVI, MOV)**, with movement trails, live vs. cumulative object counting, configurable restricted zone (ROI) alerts, bi-directional virtual line crossing counting, interactive analytics, screenshot capture, and processed video export.
 
 ---
