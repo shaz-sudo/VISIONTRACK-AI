@@ -23,6 +23,8 @@ from typing import Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 import streamlit as st
+import av
+from streamlit_webrtc import VideoProcessorBase, webrtc_streamer
 
 from analytics import (
     AnalyticsEngine,
@@ -83,6 +85,26 @@ from video_processor import (
     get_video_metadata,
     open_webcam_capture,
 )
+
+
+class BrowserCameraProcessor(VideoProcessorBase):
+    """Bridge browser webcam frames into the existing VISIONTRACK pipeline."""
+
+    def __init__(self, processor: VideoProcessor) -> None:
+        self.processor = processor
+        self.latest_frame: Optional[np.ndarray] = None
+        self.last_error: Optional[str] = None
+
+    def recv(self, frame: av.VideoFrame) -> av.VideoFrame:
+        try:
+            frame_bgr = frame.to_ndarray(format="bgr24")
+            result = self.processor.process_frame(frame_bgr, source_label="Webcam")
+            self.latest_frame = result.annotated_frame.copy()
+            return av.VideoFrame.from_ndarray(result.annotated_frame, format="bgr24")
+        except Exception as exc:
+            self.last_error = str(exc)
+            # Keep the browser stream alive and return the unmodified frame.
+            return frame
 
 
 # ---------------------------------------------------------------------------
@@ -832,261 +854,142 @@ def render_home_page() -> None:
 # Page 2: Live Detection (Webcam)
 # ---------------------------------------------------------------------------
 def render_live_detection_page() -> None:
-    """Video-first real-time webcam detection and tracking workspace."""
-    is_live = st.session_state.webcam_active
+    """Browser-based live webcam detection using WebRTC on local and cloud deployments."""
+    is_live = bool(st.session_state.webcam_active)
     badge = status_badge("Live", "live") if is_live else status_badge("Standby", "idle")
     render_page_header(
         "Live Detection",
-        "Real-time webcam stream processed frame by frame with YOLOv8 and SORT tracking.",
+        "Browser webcam stream processed frame by frame with YOLOv8 and SORT tracking.",
         badge,
     )
 
     settings = st.session_state.settings
-
-    # Primary Control Bar (2 compact rows so buttons and toggles never truncate at smaller widths)
     with st.container(border=False):
         b_col1, b_col2, sl_col = st.columns([1.05, 1.05, 1.9], gap="small")
         with b_col1:
             if st.button(
-                "Start Webcam",
-                icon=":material/play_arrow:",
-                type="primary",
-                disabled=is_live,
-                width="stretch",
+                "Start Webcam", icon=":material/play_arrow:", type="primary",
+                disabled=is_live, width="stretch", key="browser_start_webcam",
             ):
-                st.session_state.webcam_active = True
-                st.session_state.video_state = "idle"
-                st.session_state.webcam_session_id = generate_session_id()
-                st.session_state.webcam_started_at = datetime.now().isoformat(timespec="seconds")
-                st.session_state.webcam_start_ts = time.perf_counter()
-                st.rerun()
+                processor = ensure_processor()
+                if processor is not None:
+                    processor.reset(reset_analytics=True)
+                    st.session_state.webcam_active = True
+                    st.session_state.video_state = "idle"
+                    st.session_state.webcam_session_id = generate_session_id()
+                    st.session_state.webcam_started_at = datetime.now().isoformat(timespec="seconds")
+                    st.session_state.webcam_start_ts = time.perf_counter()
+                    st.rerun()
         with b_col2:
             if st.button(
-                "Stop Webcam",
-                icon=":material/stop:",
-                disabled=not is_live,
-                width="stretch",
+                "Stop Webcam", icon=":material/stop:", disabled=not is_live,
+                width="stretch", key="browser_stop_webcam",
             ):
                 st.session_state.webcam_active = False
                 _finalize_webcam_session(status="stopped")
                 st.rerun()
         with sl_col:
-            settings["confidence"] = float(
-                st.slider(
-                    "Confidence Threshold",
-                    min_value=0.10,
-                    max_value=0.95,
-                    value=float(settings["confidence"]),
-                    step=0.05,
-                    key="live_conf_slider",
-                )
-            )
+            settings["confidence"] = float(st.slider(
+                "Confidence Threshold", min_value=0.10, max_value=0.95,
+                value=float(settings["confidence"]), step=0.05, key="live_conf_slider",
+            ))
+
         tg_col1, tg_col2, tg_col3, _ = st.columns([1.0, 1.0, 1.0, 1.8], gap="small")
         with tg_col1:
-            settings["show_trails"] = st.toggle(
-                "Trails",
-                value=bool(settings["show_trails"]),
-                key="live_trails_toggle",
-                help="Show or hide object movement trails",
-            )
+            settings["show_trails"] = st.toggle("Trails", value=bool(settings["show_trails"]), key="live_trails_toggle")
         with tg_col2:
-            settings["show_boxes"] = st.toggle(
-                "Boxes",
-                value=bool(settings["show_boxes"]),
-                key="live_boxes_toggle",
-                help="Show or hide bounding boxes",
-            )
+            settings["show_boxes"] = st.toggle("Boxes", value=bool(settings["show_boxes"]), key="live_boxes_toggle")
         with tg_col3:
-            settings["show_labels"] = st.toggle(
-                "Labels",
-                value=bool(settings["show_labels"]),
-                key="live_labels_toggle",
-                help="Show or hide class labels",
-            )
+            settings["show_labels"] = st.toggle("Labels", value=bool(settings["show_labels"]), key="live_labels_toggle")
 
-    # Prioritized Video Stage + Clean Side Telemetry Panel
+    processor = ensure_processor() if is_live else st.session_state.get("processor")
+    ctx = None
+    if processor is not None:
+        processor.apply_settings(settings)
+        ctx = webrtc_streamer(
+            key="visiontrack-browser-webcam",
+            video_processor_factory=lambda: BrowserCameraProcessor(processor),
+            media_stream_constraints={"video": True, "audio": False},
+            desired_playing_state=is_live,
+            async_processing=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="vt-empty-stage"><div class="vt-empty-icon">{_SVG_CAMERA}</div>'
+            '<h4>Webcam Preview Ready</h4><p>Click <strong>Start Webcam</strong> to enable your browser camera.</p></div>',
+            unsafe_allow_html=True,
+        )
+
+    # Pull the latest processed frame back into the Streamlit session for screenshots.
+    browser_processor = getattr(ctx, "video_processor", None) if ctx is not None else None
+    if browser_processor is not None and browser_processor.latest_frame is not None:
+        st.session_state.last_annotated_frame = browser_processor.latest_frame.copy()
+
     vid_col, side_col = st.columns([2.85, 1.05], gap="medium")
     with vid_col:
-        frame_slot = st.empty()
-        alert_slot = st.empty()
+        if browser_processor is not None and browser_processor.last_error:
+            st.error(f"Frame processing error: {browser_processor.last_error}")
+        if processor is not None and processor.zone_monitor.alert_active:
+            ids_str = ", ".join(str(i) for i in sorted(processor.zone_monitor.active_inside_ids))
+            st.markdown(
+                f'<div class="vt-alert-banner">Restricted Zone Alert — Track ID(s) inside zone: {ids_str}</div>',
+                unsafe_allow_html=True,
+            )
+        if st.session_state.last_annotated_frame is not None:
+            st.image(
+                bgr_to_rgb(st.session_state.last_annotated_frame), channels="RGB",
+                width="stretch", caption="Latest processed browser-camera frame",
+            )
+        elif not is_live:
+            st.caption("Your browser will ask for camera permission when you start the webcam.")
+
     with side_col:
         stats_slot = st.empty()
         st.markdown('<div class="vt-section-title" style="margin-top:0.5rem;">Actions</div>', unsafe_allow_html=True)
         render_screenshot_action(
-            "webcam",
-            "live",
-            session_id=st.session_state.get("webcam_session_id"),
+            "webcam", "live", session_id=st.session_state.get("webcam_session_id"),
         )
         if st.button(
-            "Reset Counters & IDs",
-            icon=":material/restart_alt:",
-            width="stretch",
-            key="live_reset_btn",
+            "Reset Counters & IDs", icon=":material/restart_alt:",
+            width="stretch", key="live_reset_btn",
         ):
-            if st.session_state.processor is not None:
-                st.session_state.processor.reset(reset_analytics=True)
+            if processor is not None:
+                processor.reset(reset_analytics=True)
             else:
                 st.session_state.analytics.reset()
+            st.session_state.last_annotated_frame = None
             st.rerun()
 
-    def _render_live_stats(summary: Dict, active_flag: bool) -> None:
-        zone = summary["zone_summary"]
-        line = summary["line_summary"]
-        det_status = "Active" if active_flag else "Standby"
-        det_color = PALETTE_FOREST if active_flag else PALETTE_GREY_GREEN
-        with stats_slot.container():
-            st.markdown(
-                f"""
-                <div class="vt-card">
-                    <div class="vt-card-title">Session Telemetry</div>
-                    <div class="vt-stat-list">
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Detection Status</span>
-                            <span class="vt-stat-val" style="color:{det_color};">{det_status}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Processing FPS</span>
-                            <span class="vt-stat-val">{summary['current_fps']:.1f}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Frames Processed</span>
-                            <span class="vt-stat-val">{summary['frames_processed']}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Unique Tracked IDs</span>
-                            <span class="vt-stat-val">{summary['total_unique_objects']}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Total Detections</span>
-                            <span class="vt-stat-val">{summary['total_detections']}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Resolution</span>
-                            <span class="vt-stat-val">{summary['resolution']}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="vt-card">
-                    <div class="vt-card-title">Currently Visible ({summary['current_active_count']})</div>
-                    {render_category_chips_html(summary['current_counts_by_class'], 'No active objects')}
-                </div>
-                <div class="vt-card">
-                    <div class="vt-card-title">Spatial Monitors</div>
-                    <div class="vt-stat-list">
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Zone In / Out</span>
-                            <span class="vt-stat-val">{zone['entry_count']} / {zone['exit_count']}</span>
-                        </div>
-                        <div class="vt-stat-row">
-                            <span class="vt-stat-key">Line Crossings</span>
-                            <span class="vt-stat-val">{line['total']}</span>
-                        </div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+    summary = processor.analytics.get_summary() if processor is not None else st.session_state.analytics.get_summary()
+    zone = summary["zone_summary"]
+    line = summary["line_summary"]
+    det_status = "Active" if is_live else "Standby"
+    det_color = PALETTE_FOREST if is_live else PALETTE_GREY_GREEN
+    with stats_slot.container():
+        st.markdown(
+            f"""
+            <div class="vt-card"><div class="vt-card-title">Session Telemetry</div><div class="vt-stat-list">
+              <div class="vt-stat-row"><span class="vt-stat-key">Detection Status</span><span class="vt-stat-val" style="color:{det_color};">{det_status}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Processing FPS</span><span class="vt-stat-val">{summary['current_fps']:.1f}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Frames Processed</span><span class="vt-stat-val">{summary['frames_processed']}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Unique Tracked IDs</span><span class="vt-stat-val">{summary['total_unique_objects']}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Total Detections</span><span class="vt-stat-val">{summary['total_detections']}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Resolution</span><span class="vt-stat-val">{summary['resolution']}</span></div>
+            </div></div>
+            <div class="vt-card"><div class="vt-card-title">Currently Visible ({summary['current_active_count']})</div>
+              {render_category_chips_html(summary['current_counts_by_class'], 'No active objects')}</div>
+            <div class="vt-card"><div class="vt-card-title">Spatial Monitors</div><div class="vt-stat-list">
+              <div class="vt-stat-row"><span class="vt-stat-key">Zone In / Out</span><span class="vt-stat-val">{zone['entry_count']} / {zone['exit_count']}</span></div>
+              <div class="vt-stat-row"><span class="vt-stat-key">Line Crossings</span><span class="vt-stat-val">{line['total']}</span></div>
+            </div></div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    if not is_live:
-        summary = st.session_state.analytics.get_summary()
-        _render_live_stats(summary, active_flag=False)
-        if st.session_state.last_annotated_frame is not None:
-            frame_slot.image(
-                bgr_to_rgb(st.session_state.last_annotated_frame),
-                channels="RGB",
-                width="stretch",
-                caption="Last processed frame. Click Start Webcam to resume live detection.",
-            )
-        else:
-            frame_slot.markdown(
-                f"""
-                <div class="vt-empty-stage">
-                    <div class="vt-empty-icon">{_SVG_CAMERA}</div>
-                    <h4>Webcam Preview Ready</h4>
-                    <p>Click <strong>Start Webcam</strong> to begin real-time YOLOv8 object detection and SORT tracking.</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        return
-
-    # Live Capture Loop (never automatically records webcam footage)
-    processor = ensure_processor()
-    if processor is None:
-        st.session_state.webcam_active = False
-        _finalize_webcam_session(status="error", error_message=st.session_state.last_error or "Model load failed.")
-        return
-
-    if not st.session_state.get("webcam_session_id"):
-        st.session_state.webcam_session_id = generate_session_id()
-        st.session_state.webcam_started_at = datetime.now().isoformat(timespec="seconds")
-        st.session_state.webcam_start_ts = time.perf_counter()
-
-    cap = None
-    session_status = "stopped"
-    session_error: Optional[str] = None
-    try:
-        cap = open_webcam_capture(int(settings.get("camera_index", 0)))
-        processor.reset(reset_analytics=True)
+    if ctx is not None and getattr(ctx.state, "playing", False):
         _persist_active_webcam_session(status="running")
-        loop_frames = 0
-
-        while st.session_state.webcam_active:
-            ok, frame = cap.read()
-            if not ok or frame is None:
-                st.error("Lost connection to the webcam stream. Stopping capture.")
-                session_status = "error"
-                session_error = "Lost connection to the webcam stream."
-                st.session_state.webcam_active = False
-                break
-
-            processor.apply_settings(st.session_state.settings)
-            result = processor.process_frame(frame, source_label="Webcam")
-            st.session_state.last_annotated_frame = result.annotated_frame
-            loop_frames += 1
-
-            frame_slot.image(
-                bgr_to_rgb(result.annotated_frame),
-                channels="RGB",
-                width="stretch",
-            )
-
-            if processor.zone_monitor.alert_active:
-                ids_str = ", ".join(str(i) for i in sorted(processor.zone_monitor.active_inside_ids))
-                alert_slot.markdown(
-                    f'<div class="vt-alert-banner">'
-                    f'Restricted Zone Alert — Track ID(s) inside zone: {ids_str}'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-            else:
-                alert_slot.empty()
-
-            summary = processor.analytics.get_summary()
-            _render_live_stats(summary, active_flag=True)
-
-            # Periodically persist so Streamlit stop/rerun interruptions keep real stats
-            if loop_frames == 1 or loop_frames % 10 == 0:
-                _persist_active_webcam_session(status="running")
-            time.sleep(0.005)
-
-    except RuntimeError as exc:
-        st.error(f"Webcam Error: {exc}")
-        session_status = "error"
-        session_error = str(exc)
-        st.session_state.webcam_active = False
-    except Exception as exc:
-        st.error(f"Unexpected Error: {exc}")
-        session_status = "error"
-        session_error = str(exc)
-        st.session_state.webcam_active = False
-    finally:
-        if cap is not None:
-            cap.release()
-        _finalize_webcam_session(status=session_status, error_message=session_error)
 
 
-# ---------------------------------------------------------------------------
 # Page 3: Video Analysis (Upload, Control, Preview, Export)
 # ---------------------------------------------------------------------------
 def _save_uploaded_video(uploaded_file) -> Tuple[Path, VideoMetadata]:
